@@ -19,7 +19,7 @@ class RoomTest {
     void setUp() {
         sala = new Room("Escritório", "Um escritório escuro e empoeirado.");
         bilhete = new Item("bilhete", "Bilhete", "Texto secreto.");
-        gaveta = new Drawer("gaveta", "Gaveta da Mesa", "Gaveta de madeira antiga.", "chave-gaveta", bilhete);
+        gaveta = new Drawer("gaveta", "Gaveta da Mesa", "Gaveta de madeira antiga.", true, "chave-gaveta", bilhete);
     }
 
     @Test

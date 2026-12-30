@@ -10,49 +10,58 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DrawerTest {
-    private Item chaveCorreta;
-    private Item chaveErrada;
-    private Item bilhete;
-    private Drawer gaveta;
+
+    private Drawer drawer;
+    private Item key;
+    private Item wrongKey;
+    private Item cipherNote;
 
     @BeforeEach
     void setUp() {
-        chaveCorreta = new Item("chave-gaveta", "Chave de Latão", "Uma chave pequena.");
-        chaveErrada = new Item("chave-falsa", "Chave Velha", "Não serve para nada.");
-        bilhete = new Item("bilhete", "Bilhete Cifrado", "Contém um texto estranho.");
-
-        gaveta = new Drawer("gaveta", "Gaveta da Mesa", "Gaveta de madeira", "chave-gaveta", bilhete);
-    }
-    @Test
-    @DisplayName("Não deve abrir a gaveta com a chave incorreta")
-    void naoDeveAbrirComChaveIncorreta() {
-        String resultado = gaveta.useItem(chaveErrada);
-        assertTrue(gaveta.objectIsClosed());
-        assertTrue(resultado.contains("Isso não parece funcionar"));
-        assertEquals(Optional.empty(), gaveta.takeItem());
+        key = new Item("drawer-key", "Chave de Latão", "Uma chave pequena.");
+        wrongKey = new Item("wrong-key", "Chave Errada", "Não serve aqui.");
+        cipherNote = new Item("cipher-note", "Bilhete Cifrado", "KHOOR ZRUOG");
+        drawer = new Drawer("drawer", "Gaveta da Mesa", "Gaveta de madeira antiga.", true, "drawer-key", cipherNote);
     }
 
     @Test
-    @DisplayName("Deve abrir a gaveta com a chave certa")
-    void deveAbrirComChaveCerta() {
-        gaveta.useItem(chaveCorreta);
-        assertFalse(gaveta.objectIsClosed());
+    @DisplayName("Não deve destrancar a gaveta com a chave incorreta")
+    void shouldNotUnlockWithWrongKey() {
+        String message = drawer.useItem(wrongKey);
+
+        assertTrue(drawer.isClosed());
+        assertTrue(message.contains("Isso não parece funcionar"));
     }
 
     @Test
-    @DisplayName("Deve coletar o item")
-    void deveEntregarItemComSucesso() {
-        gaveta.useItem(chaveCorreta);
-        Optional<Item> itemColetado = gaveta.takeItem();
-        assertTrue(itemColetado.isPresent());
-        assertEquals(bilhete, itemColetado.get());
+    @DisplayName("Deve destrancar a gaveta com a chave correta")
+    void shouldUnlockWithCorrectKey() {
+        String message = drawer.useItem(key);
+
+        assertFalse(drawer.isClosed());
+        assertTrue(message.contains("destrancou"));
     }
 
     @Test
-    @DisplayName("Não deve coletar o item mais de uma vez")
-    void deveVirVazioSeTentarPegarItemMaisDeUmaVez() {
-        gaveta.useItem(chaveCorreta);
-        gaveta.takeItem();
-        assertEquals(Optional.empty(), gaveta.takeItem());
+    @DisplayName("Não deve permitir pegar o item enquanto a gaveta estiver trancada")
+    void shouldNotTakeItemWhileClosed() {
+        Optional<Item> result = drawer.takeItem();
+
+        assertTrue(result.isEmpty());
+        assertTrue(drawer.hasItem());
+    }
+
+    @Test
+    @DisplayName("Deve entregar o item apenas uma vez após destrancar")
+    void shouldTakeItemOnceWhenOpen() {
+        drawer.useItem(key);
+
+        Optional<Item> firstTake = drawer.takeItem();
+        Optional<Item> secondTake = drawer.takeItem();
+
+        assertTrue(firstTake.isPresent());
+        assertEquals("cipher-note", firstTake.get().id());
+        assertTrue(secondTake.isEmpty());
+        assertFalse(drawer.hasItem());
     }
 }

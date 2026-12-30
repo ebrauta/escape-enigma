@@ -8,34 +8,35 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DoorTest {
-    private Door porta;
-    private Item chaveMestra;
-    private Item chaveErrada;
+
+    private Door exitDoor;
+    private Item exitKey;
+    private Item wrongKey;
 
     @BeforeEach
     void setUp() {
-        porta = new Door("porta-saida", "Porta Principal", "Uma porta pesada de ferro.", "chave-saida");
-        chaveMestra = new Item("chave-saida", "Chave Mestra", "Abre a porta principal.");
-        chaveErrada = new Item("chave-gaveta", "Chave Pequena", "Chave de gaveta.");
+        exitDoor = new Door("exit-door", "Porta Principal", "Uma porta pesada de ferro.", "exit-key");
+        exitKey = new Item("exit-key", "Chave Mestra", "Abre a porta principal.");
+        wrongKey = new Item("drawer-key", "Chave de Latão", "Chave de gaveta.");
     }
 
     @Test
     @DisplayName("Não deve abrir a porta com a chave incorreta")
-    void naoDeveAbrirComChaveErrada() {
-        String mensagem = porta.useItem(chaveErrada);
+    void shouldNotOpenWithWrongKey() {
+        String message = exitDoor.useItem(wrongKey);
 
-        assertTrue(porta.objectIsClosed());
-        assertFalse(porta.isEscaped());
-        assertTrue(mensagem.contains("Isso não parece funcionar"));
+        assertTrue(exitDoor.isClosed());
+        assertFalse(exitDoor.isEscaped());
+        assertTrue(message.contains("Isso não parece funcionar"));
     }
 
     @Test
     @DisplayName("Deve abrir a porta e sinalizar vitória com a chave correta")
-    void deveAbrirESinalizarVitoria() {
-        String mensagem = porta.useItem(chaveMestra);
+    void shouldOpenAndEscapeWithCorrectKey() {
+        String message = exitDoor.useItem(exitKey);
 
-        assertFalse(porta.objectIsClosed());
-        assertTrue(porta.isEscaped());
-        assertTrue(mensagem.contains("VOCÊ ESCAPOU COM SUCESSO"));
+        assertFalse(exitDoor.isClosed());
+        assertTrue(exitDoor.isEscaped());
+        assertTrue(message.contains("VOCÊ ESCAPOU COM SUCESSO"));
     }
 }

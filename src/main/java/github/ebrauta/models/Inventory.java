@@ -5,18 +5,18 @@ import java.util.List;
 import java.util.Optional;
 
 public class Inventory {
-    private final List<Item> items;
-
-    public Inventory() {
-        this.items = new ArrayList<>();
-    }
+    private final List<Item> items = new ArrayList<>();
 
     public void addItem(Item item) {
-        items.add(item);
+        if (item != null) items.add(item);
     }
 
     public void removeItem(Item item) {
         items.remove(item);
+    }
+
+    public boolean removeItemById(String id) {
+        return items.removeIf(item -> item.id().equalsIgnoreCase(id));
     }
 
     public Optional<Item> getItemById(String id) {
@@ -27,9 +27,5 @@ public class Inventory {
 
     public List<Item> getItems() {
         return items;
-    }
-
-    public List<String> seeInventory() {
-        return items.stream().map(Item::name).toList();
     }
 }

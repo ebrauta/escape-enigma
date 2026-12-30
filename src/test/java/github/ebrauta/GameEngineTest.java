@@ -1,91 +1,110 @@
 package github.ebrauta;
 
 import github.ebrauta.engine.GameEngine;
+import github.ebrauta.engine.MenuOption;
 import github.ebrauta.models.Inventory;
 import github.ebrauta.models.Item;
 import github.ebrauta.models.Room;
 import github.ebrauta.models.objects.Door;
 import github.ebrauta.models.objects.Drawer;
 import github.ebrauta.models.objects.Terminal;
-import github.ebrauta.parser.Command;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Scanner;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class GameEngineTest {
+
     private GameEngine engine;
-    private Room sala;
-    private Inventory mochila;
-    private Drawer gaveta;
+    private Inventory inventory;
+    private Drawer drawer;
     private Terminal terminal;
-    private Door portaSaida;
+    private Door exitDoor;
 
     @BeforeEach
     void setUp() {
-        Item chaveGaveta = new Item("chave-gaveta", "Chave Pequena", "Abre a gaveta.");
-        Item bilhete = new Item("bilhete", "Bilhete Cifrado", "KHOOR ZRUOG");
-        Item chaveSaida = new Item("chave-saida", "Chave Mestra", "Abre a porta principal.");
+        Item drawerKey = new Item("drawer-key", "Chave de Latão", "Abre a gaveta.");
+        Item cipherNote = new Item("cipher-note", "Bilhete Cifrado", "KHOOR ZRUOG");
+        Item exitKey = new Item("exit-key", "Chave Mestra", "Abre a porta principal.");
 
-        gaveta = new Drawer("gaveta", "Gaveta da Mesa", "Gaveta de madeira antiga.", "chave-gaveta", bilhete);
-        terminal = new Terminal("terminal", "Terminal de Acesso", "Terminal verde.", "bilhete","HELLO WORLD", chaveSaida);
-        portaSaida = new Door("porta", "Porta Principal", "Porta pesada de ferro.", "chave-saida");
+        drawer = new Drawer("drawer", "Gaveta da Mesa", "Gaveta antiga.", true, "drawer-key", cipherNote);
+        terminal = new Terminal("terminal", "Terminal Verde", "Terminal antigo.", "HELLO WORLD", exitKey);
+        exitDoor = new Door("exit-door", "Porta Principal", "Porta pesada.", "exit-key");
 
-        sala = new Room("Escritório", "Um escritório escuro.");
-        sala.addObject(gaveta);
-        sala.addObject(terminal);
-        sala.addObject(portaSaida);
+        Room room = new Room("Escritório Secreto", "Uma sala fria e escura.");
+        room.addObject(drawer);
+        room.addObject(terminal);
+        room.addObject(exitDoor);
 
-        mochila = new Inventory();
-        mochila.addItem(chaveGaveta);
+        inventory = new Inventory();
+        inventory.addItem(drawerKey);
 
-        engine = new GameEngine(sala, mochila);
+        engine = new GameEngine(room, inventory);
     }
 
     @Test
-    @DisplayName("Deve iniciar a engine com o jogo em execução")
-    void deveIniciarExecutando() {
-        assertTrue(engine.isRunning());
+    @DisplayName("Deve gerar as opções de menu dinâmicas na ordem esperada")
+    void shouldGenerateAvailableOptions() {
+        List<MenuOption> options = engine.getAvailableOptions(new Scanner(""));
+
+        // 1: Examinar, 2: Mochila, 3: Gaveta, 4: Terminal, 5: Porta, 6: Sair
+        assertEquals(6, options.size());
+        assertEquals("Examinar a sala", options.get(0).label());
+        assertEquals("Sair do jogo", options.get(5).label());
     }
 
     @Test
-    @DisplayName("Deve permitir o jogador abrir a gaveta e coletar o item para a mochila")
-    void deveAbrirGavetaEPeagarItem() {
-        // 1. Usar a chave na gaveta
-        engine.processCommand(new Command("USAR", "chave-gaveta", "gaveta"));
-        assertFalse(gaveta.objectIsClosed());
+    @DisplayName("Deve abrir a gaveta usando o item 1 da mochila e depois coletar o bilhete")
+    void shouldUnlockDrawerAndTakeNoteViaMenu() {
+        // Simula o jogador digitando "1" para escolher a chave de latão
+        Scanner scannerUnlock = new Scanner("1\n");
+        List<MenuOption> options = engine.getAvailableOptions(scannerUnlock);
+        engine.executeOption(3, options); // Opção 3 = Gaveta da Mesa
 
-        // 2. Pegar o bilhete de dentro da gaveta
-        engine.processCommand(new Command("PEGAR", "bilhete", "gaveta"));
-        assertTrue(mochila.getItemById("bilhete").isPresent());
+        assertFalse(drawer.isClosed());
+
+        // Interage novamente com a gaveta já aberta para coletar o bilhete
+        List<MenuOption> optionsAfterOpen = engine.getAvailableOptions(new Scanner(""));
+        engine.executeOption(3, optionsAfterOpen);
+
+        assertTrue(inventory.getItemById("cipher-note").isPresent());
     }
 
     @Test
-    @DisplayName("Deve aceitar a senha correta no terminal e desbloqueá-lo")
-    void deveDesbloquearTerminalComSenha() {
-        engine.processCommand(new Command("DIGITAR", "HELLO WORLD", "terminal"));
-        assertFalse(terminal.objectIsClosed());
+    @DisplayName("Deve desbloquear o terminal e receber a chave mestra")
+    void shouldUnlockTerminalViaMenu() {
+        Scanner scannerPassword = new Scanner("HELLO WORLD\n");
+        List<MenuOption> options = engine.getAvailableOptions(scannerPassword);
+        engine.executeOption(4, options); // Opção 4 = Terminal Verde
+
+        assertFalse(terminal.isClosed());
+        assertTrue(inventory.getItemById("exit-key").isPresent());
     }
 
     @Test
-    @DisplayName("Deve encerrar a execução do jogo ao acionar a ação SAIR")
-    void deveEncerrarAoSair() {
-        engine.processCommand(new Command("SAIR", null, null));
+    @DisplayName("Deve vencer e encerrar o jogo ao usar a chave mestra na porta")
+    void shouldWinGameViaMenu() {
+        inventory.addItem(new Item("exit-key", "Chave Mestra", "Abre a porta."));
+
+        // Item 1 é drawer-key, Item 2 é exit-key
+        Scanner scannerKey = new Scanner("2\n");
+        List<MenuOption> options = engine.getAvailableOptions(scannerKey);
+        engine.executeOption(5, options); // Opção 5 = Porta Principal
+
+        assertTrue(exitDoor.isEscaped());
         assertFalse(engine.isRunning());
     }
 
     @Test
-    @DisplayName("Deve encerrar o jogo com vitória ao usar a chave-saida na porta")
-    void deveVencerOJogoAoUsarChaveNaPorta() {
-        // Adiciona a chave mestra diretamente na mochila para testar o fim do jogo
-        Item chaveSaida = new Item("chave-saida", "Chave Mestra", "Abre a porta.");
-        mochila.addItem(chaveSaida);
+    @DisplayName("Deve encerrar a execução ao escolher a opção Sair")
+    void shouldStopRunningWhenSelectingExit() {
+        List<MenuOption> options = engine.getAvailableOptions(new Scanner(""));
+        engine.executeOption(6, options); // Opção 6 = Sair do jogo
 
-        // Usar a chave mestra na porta
-        engine.processCommand(new Command("USAR", "chave-saida", "porta"));
-
-        assertTrue(portaSaida.isEscaped());
-        assertFalse(engine.isRunning(), "A engine deve parar de rodar após a vitória.");
+        assertFalse(engine.isRunning());
     }
 }

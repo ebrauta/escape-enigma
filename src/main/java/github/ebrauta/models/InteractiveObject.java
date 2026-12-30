@@ -1,54 +1,43 @@
 package github.ebrauta.models;
 
 public abstract class InteractiveObject {
-    private String id;
-    private String name;
+    private final String id;
+    private final String name;
     private String description;
-    private boolean isClosed;
+    private boolean closed;
     private final String neededItemId;
 
-    protected InteractiveObject(String id, String name, String description,String neededItemId) {
+    protected InteractiveObject(String id, String name, String description, boolean closed, String neededItemId) {
         this.id = id;
         this.name = name;
         this.description = description;
-        this.isClosed = true;
+        this.closed = closed;
         this.neededItemId = neededItemId != null ? neededItemId.toLowerCase() : null;
     }
 
     public String examine() {
-        if (isClosed) return description + " está trancado.";
-        return description;
+        return description + (closed ? " está trancado." : "está aberto.");
     }
 
     public String useItem(Item item) {
-        if (!isClosed) {
+        if (!closed) {
             return "Nada acontece. " + name + " já está destrancado.";
         }
-        if (!neededItemId.isBlank() && item.id().toLowerCase().equals(neededItemId)) {
-            openObject();
-            return uponUnlocking(item);
+        if (item == null || neededItemId == null || !neededItemId.equalsIgnoreCase(item.id())) {
+            return "Isso não parece funcionar em " + name + ".";
         }
-        return "Isso não parece funcionar em  " + name + ".";
+        this.closed = false;
+        return uponUnlocking(item);
     }
 
-    protected String uponUnlocking(Item usedItem) {
-        return "Você usou " + usedItem.name() + " e destrancou " + name + "!";
-    }
+    protected abstract String uponUnlocking(Item usedItem);
 
     public String getId() {
         return id;
     }
 
-    public void setId(String id) {
-        this.id = id;
-    }
-
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public String getDescription() {
@@ -59,14 +48,12 @@ public abstract class InteractiveObject {
         this.description = description;
     }
 
-    public boolean objectIsClosed() {
-        return isClosed;
+    public boolean isClosed() {
+        return closed;
     }
-    public void openObject() {
-        this.isClosed = false;
-    }
-    public void closeObject() {
-        this.isClosed = true;
+
+    protected void setClosed(boolean closed) {
+        this.closed = closed;
     }
 
     public String getNeededItemId() {

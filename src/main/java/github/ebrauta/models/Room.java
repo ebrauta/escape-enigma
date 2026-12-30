@@ -1,18 +1,15 @@
 package github.ebrauta.models;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public class Room {
-    private String name;
-    private String description;
-    private Map<String, InteractiveObject> objects;
+    private final String name;
+    private final String description;
+    private final Map<String, InteractiveObject> objects = new LinkedHashMap<>();
 
     public Room(String name, String description) {
         this.name = name;
         this.description = description;
-        this.objects = new HashMap<>();
     }
 
     public void addObject(InteractiveObject object) {
@@ -22,31 +19,23 @@ public class Room {
     }
 
     public Optional<InteractiveObject> getObject(String id) {
-        if (id == null) return Optional.empty();
         return Optional.ofNullable(objects.get(id.toLowerCase()));
     }
 
+    public Collection<InteractiveObject> getAllObjects() {
+        return objects.values();
+    }
+
     public String examine() {
-        StringBuilder result = new StringBuilder();
-        result.append(description);
-        result.append("\n");
-        result.append("O que vemos aqui:\n");
-        objects.forEach((id, object) -> {
-            result.append(object.getDescription());
-            result.append("\n");
-        });
-        return result.toString();
+        StringBuilder sb = new StringBuilder();
+        sb.append("\n[").append(name).append("]\n").append(description);
+        if(!objects.isEmpty()) {
+            sb.append("\nVocê observa: ").append(String.join(", ", objects.values().stream().map(InteractiveObject::getName).toList())).append(".\n");
+        }
+        return sb.toString();
     }
 
     public String getName() {
         return name;
-    }
-
-    public Map<String, InteractiveObject> getObjects() {
-        return objects;
-    }
-
-    public String getDescription() {
-        return description;
     }
 }

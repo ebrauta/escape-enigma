@@ -6,35 +6,34 @@ import github.ebrauta.models.Item;
 
 public class Terminal extends InteractiveObject {
     private final String expectedPassword;
-    private final Item rewardItem;
+    private Item rewardItem;
 
-    public Terminal(String id, String name, String description, String neededItemId, String expectedPassword, Item rewardItem) {
-        super(id, name, description, neededItemId);
+    public Terminal(String id, String name, String description, String expectedPassword, Item rewardItem) {
+        super(id, name, description, true, null);
         this.expectedPassword = expectedPassword.toUpperCase();
         this.rewardItem = rewardItem;
     }
 
-    @Override
-    public String useItem(Item item) {
-        return "O " + getName() + " não tem fechadura física. Ele possui um teclado alfanumérico.";
-    }
-
     public String tryPassword(String inputCode, Inventory inventory) {
-        if (!objectIsClosed()) {
+        if (!isClosed()) {
             return "O terminal já está desbloqueado.";
         }
-        if (!inputCode.isBlank() && inputCode.trim().equalsIgnoreCase(expectedPassword)) {
-            openObject();
+        if (inputCode != null && inputCode.trim().equalsIgnoreCase(expectedPassword)) {
+            setClosed(false);
             String msg = uponUnlocking(null);
             if(rewardItem != null) {
                 inventory.addItem(rewardItem);
                 msg += "\n[ITEM RECEBIDO]: " + rewardItem.name() + " foi adicionado à sua mochila.";
+                rewardItem = null;
             }
             return msg;
         }
         return "ACESSO NEGADO: Senha incorreta!";
     }
-
+    @Override
+    public String useItem(Item item) {
+        return "O " + getName() + " não tem fechadura física. Ele possui um teclado alfanumérico.";
+    }
     @Override
     protected String uponUnlocking(Item usedItem) {
         setDescription(getName() + "(SISTEMA DESBLOQUEADO)");

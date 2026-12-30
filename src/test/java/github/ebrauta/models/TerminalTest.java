@@ -10,66 +10,43 @@ import static org.junit.jupiter.api.Assertions.*;
 class TerminalTest {
 
     private Terminal terminal;
-    private Item chaveCartao;
-    private Item chaveSaida;
-    private final Inventory mochila = new Inventory();
+    private Inventory inventory;
+    private Item exitKey;
 
     @BeforeEach
     void setUp() {
-        chaveSaida = new Item("chave-saida", "Chave Mestra", "Abre a porta principal.");
-        terminal = new Terminal("terminal-01", "Terminal de Segurança", "Um terminal com tela verde.", "cartao-acesso", "HELLO WORLD", chaveSaida);
-        chaveCartao = new Item("cartao-acesso", "Cartão Magnético", "Um cartão de acesso.");
+        exitKey = new Item("exit-key", "Chave Mestra", "Abre a porta principal.");
+        terminal = new Terminal("terminal", "Terminal Verde", "Computador antigo.", "HELLO WORLD", exitKey);
+        inventory = new Inventory();
     }
 
     @Test
-    @DisplayName("Deve iniciar trancado por padrão")
-    void deveIniciarTrancado() {
-        assertTrue(terminal.objectIsClosed());
+    @DisplayName("Deve negar acesso com senha incorreta")
+    void shouldDenyAccessWithWrongPassword() {
+        String message = terminal.tryPassword("SENHA ERRADA", inventory);
+
+        assertTrue(terminal.isClosed());
+        assertTrue(inventory.getItemById("exit-key").isEmpty());
+        assertTrue(message.contains("ACESSO NEGADO"));
     }
 
     @Test
-    @DisplayName("Deve negar acesso ao digitar senha incorreta")
-    void deveNegarAcessoComSenhaIncorreta() {
-        String resposta = terminal.tryPassword("SENHA ERRADA", mochila);
+    @DisplayName("Deve desbloquear e adicionar a chave na mochila com senha correta (case-insensitive)")
+    void shouldUnlockAndAddRewardToInventory() {
+        String message = terminal.tryPassword("hello world", inventory);
 
-        assertTrue(terminal.objectIsClosed());
-        assertTrue(resposta.contains("ACESSO NEGADO"));
+        assertFalse(terminal.isClosed());
+        assertTrue(inventory.getItemById("exit-key").isPresent());
+        assertTrue(message.contains("ITEM RECEBIDO"));
     }
 
     @Test
-    @DisplayName("Deve conceder acesso e destrancar ao digitar a senha correta (case insensitive)")
-    void deveConcederAcessoComSenhaCorreta() {
-        // Testando com letras minúsculas e espaços extras para garantir resiliência
-        String resposta = terminal.tryPassword("  hello world  ", mochila);
+    @DisplayName("Não deve entregar a recompensa duas vezes se o terminal já estiver aberto")
+    void shouldNotDeliverRewardTwice() {
+        terminal.tryPassword("HELLO WORLD", inventory);
+        String secondAttempt = terminal.tryPassword("HELLO WORLD", inventory);
 
-        assertFalse(terminal.objectIsClosed());
-        assertTrue(resposta.contains("ACESSO CONCEDIDO"));
-    }
-    @Test
-    @DisplayName("Deve inserir chave na mochila ao digitar a senha correta (case insensitive)")
-    void deveConcederChaveComSenhaCorreta() {
-        // Testando com letras minúsculas e espaços extras para garantir resiliência
-        terminal.tryPassword("  hello world  ", mochila);
-
-        assertFalse(terminal.objectIsClosed());
-        assertTrue(mochila.getItems().contains(chaveSaida));
-    }
-
-    @Test
-    @DisplayName("Não deve permitir aceitar itens físicos via useItem")
-    void naoDeveAceitarItemFisico() {
-        String resposta = terminal.useItem(chaveCartao);
-
-        assertTrue(terminal.objectIsClosed());
-        assertTrue(resposta.contains("não tem fechadura física"));
-    }
-
-    @Test
-    @DisplayName("Deve informar se o terminal já estiver desbloqueado")
-    void deveAvisarSeJaEstiverDesbloqueado() {
-        terminal.tryPassword("HELLO WORLD", mochila);
-
-        String respostaSegundaTentativa = terminal.tryPassword("HELLO WORLD", mochila);
-        assertTrue(respostaSegundaTentativa.contains("já está desbloqueado"));
+        assertEquals(1, inventory.getItems().size());
+        assertTrue(secondAttempt.contains("já está desbloqueado"));
     }
 }

@@ -6,7 +6,7 @@ import github.ebrauta.models.Item;
 public class Door extends InteractiveObject {
     private boolean escaped;
     public Door(String id, String name, String description, String neededItemId) {
-        super(id, name, description, neededItemId);
+        super(id, name, description, true, neededItemId);
         this.escaped = false;
     }
     @Override
